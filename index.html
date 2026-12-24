@@ -1,0 +1,284 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Precision Agriculture and Smart Irrigation Workbench</title>
+<meta name="claude:search" content="A simulated farm-monitoring dashboard for precision agriculture and smart irrigation. Spin an interactive 3D model of the field with tank, pump, pipes and sensors, pick a field zone, watch soil moisture, air temperature, humidity and vapour pressure deficit update live, inspect a six-stage sensor-to-cloud pipeline, and run an automatic or manual irrigation pump. Styled like an IoT workbench or ThingSpeak and Blynk style dashboard in greens and water blue.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@500;700&family=Source+Sans+3:wght@400;600&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#edf1ec;--card:#fbfcfa;--ink:#15231a;--mute:#556459;--line:#d3ddd2;--leaf:#2a8a4a;--water:#1b6db3;--warn:#b86e00;--bad:#bf3b2b;
+--h:"Bricolage Grotesque","Trebuchet MS",sans-serif;--b:"Source Sans 3","Segoe UI",Arial,sans-serif;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#0c130e;--card:#141f17;--ink:#e5efe7;--mute:#93a79a;--line:#26382b;--leaf:#52c47c;--water:#6bb0ee;--warn:#f0a63c;--bad:#f07261}}
+:root[data-theme="dark"]{--bg:#0c130e;--card:#141f17;--ink:#e5efe7;--mute:#93a79a;--line:#26382b;--leaf:#52c47c;--water:#6bb0ee;--warn:#f0a63c;--bad:#f07261}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:400 16px/1.55 var(--b)}
+.wrap{max-width:1040px;margin:0 auto;padding:20px 16px 48px}
+h1,h2,h3{font-family:var(--h);line-height:1.15;margin:0}
+h1{font-size:clamp(1.8rem,5vw,2.8rem);font-weight:700;max-width:18ch}
+h2{font-size:1.35rem;margin-bottom:6px}
+h3{font-size:1.05rem}
+p{margin:0}
+.lede{color:var(--mute);max-width:62ch;margin:12px 0 14px}
+.sim{display:inline-block;border-left:4px solid var(--warn);padding:4px 10px;font-size:.9rem;color:var(--mute);background:var(--card)}
+section{margin-top:34px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:6px;padding:14px}
+.tabs{display:flex;gap:8px;flex-wrap:wrap;margin:14px 0}
+button{font:600 .95rem var(--b);color:var(--ink);background:var(--card);border:1px solid var(--line);border-radius:6px;padding:8px 12px;cursor:pointer;min-height:40px}
+button:focus-visible,input:focus-visible{outline:3px solid var(--water);outline-offset:2px}
+button[aria-pressed="true"],button[aria-selected="true"]{background:var(--leaf);border-color:var(--leaf);color:#fff}
+[data-theme="dark"] button[aria-pressed="true"],[data-theme="dark"] button[aria-selected="true"]{color:#06120a}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]) button[aria-pressed="true"],:root:not([data-theme="light"]) button[aria-selected="true"]{color:#06120a}}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px}
+.k{color:var(--mute);font-size:.85rem}
+.v{font:700 1.7rem var(--h)}
+.v small{font:400 .9rem var(--b);color:var(--mute)}
+.n{font-size:.82rem;color:var(--mute)}
+.flow{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:8px}
+.flow button{text-align:left;display:block;height:100%}
+.flow span{display:block;font-weight:400;font-size:.82rem;color:inherit;opacity:.85}
+pre{margin:10px 0 0;padding:12px;background:var(--bg);border:1px solid var(--line);border-radius:6px;overflow-x:auto;font:.82rem/1.5 ui-monospace,Menlo,Consolas,monospace;white-space:pre}
+.ctl{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:14px;align-items:start}
+label{display:block;font-weight:600;font-size:.92rem;margin-bottom:4px}
+input[type=range]{width:100%}
+.pump{font:700 1.2rem var(--h)}
+.on{color:var(--water)}.off{color:var(--mute)}
+.chartbox{overflow-x:auto}
+svg{display:block;width:100%;min-width:520px;height:auto}
+.gl{stroke:var(--line);stroke-width:1}
+.ln{fill:none;stroke-width:2}
+.legend{display:flex;gap:16px;flex-wrap:wrap;font-size:.85rem;color:var(--mute);margin-top:8px}
+.legend i{display:inline-block;width:18px;height:0;border-top:3px solid;vertical-align:middle;margin-right:6px}
+.tw{overflow-x:auto}
+table{border-collapse:collapse;width:100%;min-width:560px;font-size:.93rem}
+th,td{text-align:left;padding:8px 10px;border-bottom:1px solid var(--line)}
+th{font-weight:600;color:var(--mute)}
+.ok{color:var(--leaf);font-weight:600}.al{color:var(--bad);font-weight:600}
+.c3w{border:1px solid var(--line);border-radius:6px;overflow:hidden;background:linear-gradient(var(--card),var(--bg));touch-action:pan-y}
+#c3{display:block;width:100%;cursor:grab}
+#c3:active{cursor:grabbing}
+footer{margin-top:40px;color:var(--mute);font-size:.88rem}
+@media (prefers-reduced-motion:no-preference){.v{transition:color .3s}}
+</style>
+</head>
+<body>
+<div class="wrap">
+<header>
+<p class="n">M.Tech CSE (AI &amp; Data Science) — farm telemetry architecture</p>
+<h1>Precision Agriculture and Smart Irrigation</h1>
+<p class="lede">A cloud IoT workbench for a three-zone field. Soil probes and a weather node report to the cloud, edge filtering cleans the signal, and analytics decide when each zone gets water.</p>
+<p class="sim">Simulated data. One reading every 1.5 seconds stands for 5 minutes of field time. Swap in your own ThingSpeak or Blynk feed to go live.</p>
+</header>
+
+<section aria-labelledby="s1">
+<h2 id="s1">Field zones and live diagnostics</h2>
+<div class="tabs" id="zt" role="tablist" aria-label="Field zones"></div>
+<div class="grid" id="cards"></div>
+</section>
+
+<section aria-labelledby='s2a'>
+<h2 id='s2a'>3D field model</h2>
+<p class='lede' style='margin-top:4px'>Drag to rotate, use the zoom buttons, and tap a plot to switch zone. Soil darkens as it gets wetter, crops yellow when water runs low, and drops fall while a pump is running.</p>
+<div class='card'><div class='c3w'><canvas id='c3' role='img' aria-label='Interactive 3D model of three field zones with water tank, pump, pipes, soil probes, weather node and gateway'></canvas></div>
+<p class='n' id='c3m' hidden>The 3D view needs WebGL, which this browser has turned off.</p>
+<p class='n' id='c3cap' style='margin-top:8px'></p>
+<div class='tabs' style='margin:8px 0 0'><button id='c3r'>Reset view</button><button id='c3i'>Zoom in</button><button id='c3o'>Zoom out</button></div></div>
+</section>
+
+<section aria-labelledby="s2">
+<h2 id="s2">Sensor-to-cloud pipeline</h2>
+<p class="lede" style="margin-top:4px">Select a stage to see the protocol and the math behind it.</p>
+<div class="flow" id="flow"></div>
+<div class="card" style="margin-top:10px"><h3 id="st"></h3><p id="sb" style="margin-top:6px"></p></div>
+</section>
+
+<section aria-labelledby="s3">
+<h2 id="s3">Irrigation controller</h2>
+<div class="card ctl">
+<div>
+<div class="k">Pump relay, active zone</div>
+<div class="pump" id="pump">Off</div>
+<div class="tabs" style="margin:10px 0 0">
+<button id="bauto" aria-pressed="true">Auto mode</button>
+<button id="bman" aria-pressed="false">Manual mode</button>
+</div>
+<div class="tabs" style="margin:8px 0 0"><button id="btog" disabled>Start pump</button></div>
+</div>
+<div><label for="lo">Irrigate below: <span id="lov">32</span>%</label><input type="range" id="lo" min="15" max="45" value="32">
+<label for="hi" style="margin-top:10px">Stop above: <span id="hiv">46</span>%</label><input type="range" id="hi" min="40" max="70" value="46"></div>
+<div><div class="k">Water delivered, all zones</div><div class="v"><span id="wat">0</span> <small>litres</small></div><p class="n" id="eta"></p></div>
+</div>
+</section>
+
+<section aria-labelledby="s4">
+<h2 id="s4">Soil moisture trend and forecast</h2>
+<div class="card"><div class="chartbox"><svg id="ch" viewBox="0 0 600 230" role="img" aria-label="Soil moisture history with smoothed trend and ten step forecast"></svg></div>
+<div class="legend"><span><i style="border-color:var(--ink);opacity:.5"></i>Raw reading</span><span><i style="border-color:var(--leaf)"></i>EMA filtered</span><span><i style="border-color:var(--water);border-top-style:dashed"></i>Holt forecast</span><span><i style="border-color:var(--bad);border-top-style:dotted"></i>Irrigation thresholds</span></div></div>
+</section>
+
+<section aria-labelledby="s5">
+<h2 id="s5">Zone signal statistics</h2>
+<div class="card tw"><table><thead><tr><th>Zone</th><th>Latest</th><th>Min / Max</th><th>Mean ± σ</th><th>Z-score</th><th>Status</th><th>Water</th></tr></thead><tbody id="tb"></tbody></table></div>
+</section>
+
+<footer>Formulas: dew point and saturation vapour pressure use Magnus–Tetens; VPD = e<sub>s</sub>(1 − RH/100); ET₀ proxy scales with VPD; anomaly flag when |Z| ≥ 2.0 over the last 30 samples.</footer>
+</div>
+<script src='https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js'></script>
+<script>
+(function(){
+var Z=[{n:"Zone A · Tomato",k:1.0,m:44},{n:"Zone B · Maize",k:.8,m:40},{n:"Zone C · Chilli",k:1.2,m:36}];
+Z.forEach(function(z,i){z.h=[];z.e=[];z.pump=false;z.w=0;z.ts=24+i;});
+var sel=0,stg=0,auto=true,lo=32,hi=46,t=0,E={T:30,RH:55,vpd:2,dew:20,et:.4};
+function r(a){return (Math.random()-.5)*a}
+function mean(a){return a.reduce(function(s,x){return s+x},0)/a.length}
+function sd(a){var m=mean(a);return Math.sqrt(mean(a.map(function(x){return (x-m)*(x-m)})))||.0001}
+function holt(a){var al=.4,be=.2,l=a[0],tr=a.length>1?a[1]-a[0]:0;for(var i=1;i<a.length;i++){var p=l;l=al*a[i]+(1-al)*(l+tr);tr=be*(l-p)+(1-be)*tr}return{l:l,tr:tr}}
+function zs(z){var w=z.h.slice(-31,-1);if(w.length<8)return 0;return (z.h[z.h.length-1]-mean(w))/sd(w)}
+function tick(){
+t++;E.T=30+4*Math.sin(t/45)+r(.5);E.RH=56-9*Math.sin(t/45)+r(2);
+var es=.6108*Math.exp(17.27*E.T/(E.T+237.3));E.vpd=es*(1-E.RH/100);
+var g=Math.log(E.RH/100)+17.27*E.T/(E.T+237.3);E.dew=237.3*g/(17.27-g);E.et=.12+.2*E.vpd;
+Z.forEach(function(z,i){
+z.m+=-(.06+E.et*.45)*z.k+(z.pump?1:0)+r(.15);
+z.m=Math.max(8,Math.min(75,z.m));z.ts=24+i+2*Math.sin(t/45)+r(.1);
+if(auto){if(!z.pump&&z.m<lo)z.pump=true;else if(z.pump&&z.m>hi)z.pump=false}
+if(z.pump)z.w+=2.5;
+z.h.push(z.m);if(z.h.length>60)z.h.shift();
+var pe=z.e.length?z.e[z.e.length-1]:z.m;z.e.push(.3*z.m+.7*pe);if(z.e.length>60)z.e.shift();
+});
+}
+function f1(x){return x.toFixed(1)}
+var stages=[
+["Stage 1 · Soil and weather sensing","Capacitive soil probes, a DS18B20 soil thermometer and a BME280 weather node are read through a 12-bit ADC and I²C. Capacitance falls as soil gets wetter, so raw counts are mapped between a dry and a wet calibration point.",function(z){var raw=Math.round(2900-z.m/100*1600);return"adc_raw      = "+raw+"  (dry 2900 / wet 1300)\nmoisture_pct = "+f1(z.m)+"\nsoil_temp_c  = "+f1(z.ts)+"\nbus          = I2C 0x76 + ADC1_CH6"}],
+["Stage 2 · Edge MCU and filtering","An ESP32 averages bursts of samples, runs a one-dimensional Kalman filter to suppress electrical noise, and keeps a ring buffer so readings survive short network drops.",function(z){return"filter   = Kalman 1D (Q=0.01, R=0.8)\nsmoothed = "+f1(z.e[z.e.length-1])+" %\nbuffer   = "+z.h.length+" / 60 samples\nsleep    = deep sleep between bursts"}],
+["Stage 3 · Transport and security","Nodes in range use Wi-Fi with MQTT over TLS on port 8883. Remote blocks use LoRaWAN to a gateway that forwards over HTTPS. Each frame carries a device token.",function(z){return"proto   = MQTT/TLS 1.2 :8883\ntopic   = farm/zone"+(sel+1)+"/telemetry\nqos     = 1\nauth    = device token\nrssi    = "+Math.round(-68-8*Math.abs(Math.sin(t/20)))+" dBm"}],
+["Stage 4 · Cloud ingestion","The broker writes each reading to a time-series store and mirrors the latest values to virtual pins, so a phone dashboard can show gauges and send relay commands.",function(z){return"store  = time-series channel, 4 fields\nV0     = soil moisture\nV1     = soil temp\nV2     = air temp\nV3     = pump relay\nrows   = "+t}],
+["Stage 5 · Dashboard fetch","The browser polls a REST endpoint that returns JSON, with CORS enabled. The payload is small, so even a weak rural connection keeps the page current.",function(z){return"GET /channels/zone"+(sel+1)+"/feeds.json?results=60\n200 OK · application/json\npayload ≈ 3.1 kB\nRTT ≈ "+Math.round(120+40*Math.abs(Math.sin(t/9)))+" ms"}],
+["Stage 6 · Analytics and decisions","Z-score flags sudden jumps such as a leak or a failed probe. Holt double exponential smoothing projects the next ten readings. Auto mode opens the relay when moisture is below the lower threshold and closes it above the upper one.",function(z){var h=holt(z.e);return"z_score   = "+zs(z).toFixed(2)+"\nholt_l    = "+f1(h.l)+"  trend = "+h.tr.toFixed(3)+"/step\nrule      = ON < "+lo+"%  OFF > "+hi+"%\nrelay_cmd = "+(z.pump?"ON":"OFF")}]
+];
+function packet(z){return JSON.stringify({node:"esp32-zone"+(sel+1),ts:new Date().toISOString(),soil_moisture_pct:+f1(z.m),soil_temp_c:+f1(z.ts),air_temp_c:+f1(E.T),rh_pct:+f1(E.RH),vpd_kpa:+E.vpd.toFixed(2),pump:z.pump?1:0},null,1)}
+function build(){
+var zt=document.getElementById("zt");
+Z.forEach(function(z,i){var b=document.createElement("button");b.textContent=z.n;b.setAttribute("role","tab");b.setAttribute("aria-selected",i==sel);b.onclick=function(){sel=i;render()};zt.appendChild(b)});
+var fl=document.getElementById("flow");
+stages.forEach(function(s,i){var b=document.createElement("button");b.innerHTML=s[0].split(" · ")[0]+"<span>"+s[0].split(" · ")[1]+"</span>";b.setAttribute("aria-pressed",i==stg);b.onclick=function(){stg=i;render()};fl.appendChild(b)});
+document.getElementById("bauto").onclick=function(){auto=true;render()};
+document.getElementById("bman").onclick=function(){auto=false;render()};
+document.getElementById("btog").onclick=function(){Z[sel].pump=!Z[sel].pump;render()};
+document.getElementById("lo").oninput=function(e){lo=+e.target.value;if(lo>=hi-5){hi=lo+5;document.getElementById("hi").value=hi}render()};
+document.getElementById("hi").oninput=function(e){hi=+e.target.value;if(hi<=lo+5){lo=hi-5;document.getElementById("lo").value=lo}render()};
+}
+function render(){
+var z=Z[sel],h=holt(z.e),zz=zs(z),flag=Math.abs(zz)>=2;
+Array.prototype.forEach.call(document.getElementById("zt").children,function(b,i){b.setAttribute("aria-selected",i==sel)});
+Array.prototype.forEach.call(document.getElementById("flow").children,function(b,i){b.setAttribute("aria-pressed",i==stg)});
+var c=[["Soil moisture",f1(z.m),"%","Target "+lo+"–"+hi+"%"],["Soil temperature",f1(z.ts),"°C","Root zone"],["Air temp / humidity",f1(E.T),"°C · "+Math.round(E.RH)+"% RH","Weather node"],["Dew point / VPD",f1(E.dew)+"°C","· "+E.vpd.toFixed(2)+" kPa","Magnus–Tetens"],["ET₀ proxy",E.et.toFixed(2),"mm/h","Scales with VPD"],["Anomaly check",flag?"Flagged":"Normal","","Z = "+zz.toFixed(2)+", limit 2.0"]];
+document.getElementById("cards").innerHTML=c.map(function(x,i){var col=i==5?(flag?"var(--bad)":"var(--leaf)"):"inherit";return'<div class="card"><div class="k">'+x[0]+'</div><div class="v" style="color:'+col+'">'+x[1]+' <small>'+x[2]+'</small></div><div class="n">'+x[3]+'</div></div>'}).join("");
+var s=stages[stg];document.getElementById("st").textContent=s[0];document.getElementById("sb").textContent=s[1];
+var p=document.getElementById("pump");p.textContent=z.pump?"Running":"Off";p.className="pump "+(z.pump?"on":"off");
+document.getElementById("bauto").setAttribute("aria-pressed",auto);document.getElementById("bman").setAttribute("aria-pressed",!auto);
+var bt=document.getElementById("btog");bt.disabled=auto;bt.textContent=z.pump?"Stop pump":"Start pump";
+document.getElementById("lov").textContent=lo;document.getElementById("hiv").textContent=hi;
+document.getElementById("wat").textContent=Math.round(Z.reduce(function(a,q){return a+q.w},0));
+var eta=document.getElementById("eta");
+if(z.pump)eta.textContent="Watering now. Expected to reach "+hi+"% in about "+Math.max(1,Math.round((hi-z.m)/(1-.2)*5))+" minutes.";
+else if(h.tr<0)eta.textContent="Forecast: reaches "+lo+"% in about "+Math.max(0,Math.round((h.l-lo)/-h.tr*5))+" minutes.";
+else eta.textContent="Moisture is steady or rising.";
+chart(z);if(window.F3D)F3D.update(Z,sel,E,auto,lo,hi);
+document.getElementById("tb").innerHTML=Z.map(function(q){var a=Math.abs(zs(q))>=2;return"<tr><td>"+q.n+"</td><td>"+f1(q.m)+"%</td><td>"+f1(Math.min.apply(null,q.h))+" / "+f1(Math.max.apply(null,q.h))+"</td><td>"+f1(mean(q.h))+" ± "+sd(q.h).toFixed(1)+"</td><td>"+zs(q).toFixed(2)+"</td><td class='"+(a?"al":"ok")+"'>"+(a?"Anomaly":"Normal")+(q.pump?" · watering":"")+"</td><td>"+Math.round(q.w)+" L</td></tr>"}).join("");
+}
+function chart(z){
+var W=600,H=230,P=30,N=70;function X(i){return P+i*(W-2*P)/(N-1)}function Y(v){return H-P-v/100*(H-2*P)}
+var o="";[0,25,50,75,100].forEach(function(v){o+='<line class="gl" x1="'+P+'" x2="'+(W-P)+'" y1="'+Y(v)+'" y2="'+Y(v)+'"/><text x="4" y="'+(Y(v)+4)+'" font-size="11" fill="var(--mute)">'+v+'</text>'});
+[lo,hi].forEach(function(v){o+='<line x1="'+P+'" x2="'+(W-P)+'" y1="'+Y(v)+'" y2="'+Y(v)+'" stroke="var(--bad)" stroke-dasharray="2 4" stroke-width="1.5"/>'});
+var off=60-z.h.length;
+function pts(a){return a.map(function(v,i){return X(i+off).toFixed(1)+","+Y(v).toFixed(1)}).join(" ")}
+o+='<polyline class="ln" stroke="var(--ink)" opacity=".45" points="'+pts(z.h)+'"/><polyline class="ln" stroke="var(--leaf)" points="'+pts(z.e)+'"/>';
+var h=holt(z.e),fp=[];for(var k=0;k<=10;k++){var v=Math.max(0,Math.min(100,h.l+k*h.tr));fp.push(X(59+k).toFixed(1)+","+Y(v).toFixed(1))}
+o+='<polyline class="ln" stroke="var(--water)" stroke-dasharray="6 4" points="'+fp.join(" ")+'"/>';
+o+='<text x="'+(W-P)+'" y="'+(H-6)+'" text-anchor="end" font-size="11" fill="var(--mute)">older ← 60 readings → next 10</text>';
+document.getElementById("ch").innerHTML=o;
+}
+build();for(var i=0;i<45;i++)tick();render();
+setInterval(function(){tick();render()},1500);
+})();
+</script>
+<script>
+(function(){
+if(!window.THREE)return;
+var cv=document.getElementById('c3'),wrap=cv.parentNode,msg=document.getElementById('c3m'),cap=document.getElementById('c3cap');
+var R;try{R=new THREE.WebGLRenderer({canvas:cv,antialias:true,alpha:true})}catch(e){msg.hidden=false;wrap.hidden=true;return}
+R.setPixelRatio(Math.min(2,window.devicePixelRatio||1));
+var S=new THREE.Scene(),C=new THREE.PerspectiveCamera(40,1,.1,100),RM=window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+S.add(new THREE.AmbientLight(0xffffff,.75));var Ls=new THREE.DirectionalLight(0xffffff,.8);Ls.position.set(6,10,6);S.add(Ls);
+function M(c){return new THREE.MeshLambertMaterial({color:c})}
+function B(w,h,d,m,x,y,z){var o=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),m);o.position.set(x,y,z);S.add(o);return o}
+function Cy(rt,h,m,x,y,z,rot){var o=new THREE.Mesh(new THREE.CylinderGeometry(rt,rt,h,16),m);o.position.set(x,y,z);if(rot)o.rotation.z=Math.PI/2;S.add(o);return o}
+function Sp(r,m,x,y,z){var o=new THREE.Mesh(new THREE.SphereGeometry(r,12,12),m);o.position.set(x,y,z);S.add(o);return o}
+B(16,.3,10,M(0x7a9a63),0,-.15,0);
+var XS=[-4.3,0,4.3],PZ=.4,zn=[],MP=M(0x7f8a91);
+XS.forEach(function(x,i){
+var o={x:x,soil:B(3.6,.3,3.8,M(0x7a5a3a),x,.15,PZ),pm:M(0x2f9a4e),dm:M(0x2a3a44),bp:M(0x7f8a91),pump:false};
+o.soil.userData.zi=i;
+o.sel=new THREE.LineSegments(new THREE.EdgesGeometry(new THREE.BoxGeometry(3.8,.5,4)),new THREE.LineBasicMaterial({color:0x1b6db3}));o.sel.position.set(x,.2,PZ);S.add(o.sel);
+for(var r=0;r<4;r++){for(var c=0;c<6;c++){var p=new THREE.Mesh(new THREE.ConeGeometry(.17,.55,8),o.pm);p.position.set(x-1.4+c*.56,.58,PZ-1.35+r*.9);S.add(p)}B(3.4,.04,.05,o.dm,x,.32,PZ-1.15+r*.9)}
+B(.16,.16,1.3,o.bp,x,.3,-2.1);
+Cy(.04,1.7,M(0x777777),x,.95,PZ);Sp(.1,M(0xaaaaaa),x,1.8,PZ);
+Cy(.04,.7,M(0x555555),x+1.5,.5,PZ+1.7);
+o.led=Sp(.1,new THREE.MeshBasicMaterial({color:0x37d36b}),x+1.5,.95,PZ+1.7);
+zn.push(o)});
+Cy(.9,1.8,M(0x3a7fb8),-6.6,.9,-2.7);
+B(.9,.6,.7,M(0x444c52),-5.3,.3,-2.7);
+var PL=Sp(.12,new THREE.MeshBasicMaterial({color:0x888888}),-5.3,.7,-2.7);
+Cy(.1,10.1,MP,-.25,.3,-2.7,true);
+Cy(.05,2,M(0x666666),7,1,-.5);B(.5,.3,.4,M(0xdddddd),7,2.1,-.5);
+B(.7,.5,.5,M(0x2d3a45),7,.4,3);
+var RG=[0,1,2].map(function(){var r=new THREE.Mesh(new THREE.RingGeometry(.35,.4,32),new THREE.MeshBasicMaterial({color:0x6bb0ee,transparent:true,opacity:.4,side:THREE.DoubleSide}));r.rotation.x=-Math.PI/2;r.position.set(7,.9,3);S.add(r);return r});
+var DG=new THREE.SphereGeometry(.06,6,6),DM=new THREE.MeshBasicMaterial({color:0x4aa8ee}),D=[];
+for(var i=0;i<140;i++){var d=new THREE.Mesh(DG,DM);d.visible=false;d.userData={v:new THREE.Vector3(),a:false};S.add(d);D.push(d)}
+function spawn(o){for(var i=0;i<D.length;i++){var d=D[i];if(!d.userData.a){d.userData.a=true;d.visible=true;d.position.set(o.x,1.8,PZ);d.userData.v.set((Math.random()-.5)*2.4,Math.random()*1.2,(Math.random()-.5)*2.4);return}}}
+var DRY=new THREE.Color(0xd2b48c),WET=new THREE.Color(0x3b2616),GRN=new THREE.Color(0x2f9a4e),YEL=new THREE.Color(0xb8a23a);
+function zsc(z){var h=z.h,w=h.slice(-31,-1);if(w.length<8)return 0;var m=w.reduce(function(a,b){return a+b},0)/w.length,s=Math.sqrt(w.reduce(function(a,b){return a+(b-m)*(b-m)},0)/w.length)||1e-4;return (h[h.length-1]-m)/s}
+function cl(v){return Math.max(0,Math.min(1,v))}
+function update(Z,sel,E,auto,lo){
+Z.forEach(function(z,i){var o=zn[i];
+o.soil.material.color.lerpColors(DRY,WET,cl((z.m-10)/50));
+o.pm.color.lerpColors(GRN,YEL,cl((lo+6-z.m)/14));
+o.sel.visible=i==sel;
+o.led.material.color.set(Math.abs(zsc(z))>=2?0xe0422f:0x37d36b);
+o.dm.color.set(z.pump?0x2a9df4:0x2a3a44);o.bp.color.set(z.pump?0x2a9df4:0x7f8a91);o.pump=z.pump});
+var any=Z.some(function(z){return z.pump});
+MP.color.set(any?0x2a9df4:0x7f8a91);PL.material.color.set(any?0x37d36b:0x888888);
+var z=Z[sel];cap.textContent=z.n+': soil moisture '+z.m.toFixed(1)+'%, pump '+(z.pump?'running':'off')+(auto?' (auto mode)':' (manual mode)')+'. Air '+E.T.toFixed(1)+' °C, '+Math.round(E.RH)+'% RH.'}
+var az=.55,el=.62,rad=17;
+function cam(){C.position.set(rad*Math.sin(az)*Math.cos(el),rad*Math.sin(el),rad*Math.cos(az)*Math.cos(el));C.lookAt(0,.6,0)}
+var dn=false,lx=0,ly=0,mv=0;
+cv.addEventListener('pointerdown',function(e){dn=true;lx=e.clientX;ly=e.clientY;mv=0;cv.setPointerCapture(e.pointerId)});
+cv.addEventListener('pointermove',function(e){if(!dn)return;var dx=e.clientX-lx,dy=e.clientY-ly;lx=e.clientX;ly=e.clientY;mv+=Math.abs(dx)+Math.abs(dy);az-=dx*.008;el=Math.max(.15,Math.min(1.35,el+dy*.006));cam()});
+cv.addEventListener('pointercancel',function(){dn=false});
+cv.addEventListener('pointerup',function(e){dn=false;if(mv<6)pick(e)});
+function pick(e){var b=cv.getBoundingClientRect(),m=new THREE.Vector2((e.clientX-b.left)/b.width*2-1,-(e.clientY-b.top)/b.height*2+1),rc=new THREE.Raycaster();rc.setFromCamera(m,C);var h=rc.intersectObjects(zn.map(function(o){return o.soil}));if(h.length)document.getElementById('zt').children[h[0].object.userData.zi].click()}
+document.getElementById('c3r').onclick=function(){az=.55;el=.62;rad=17;cam()};
+document.getElementById('c3i').onclick=function(){rad=Math.max(8,rad-2);cam()};
+document.getElementById('c3o').onclick=function(){rad=Math.min(26,rad+2);cam()};
+function rs(){var w=wrap.clientWidth||600,h=Math.max(280,Math.min(460,w*.58));R.setSize(w,h,false);cv.style.height=h+'px';C.aspect=w/h;C.updateProjectionMatrix()}
+if(window.ResizeObserver)new ResizeObserver(rs).observe(wrap);else window.addEventListener('resize',rs);
+var vis=true,last=performance.now();
+if(window.IntersectionObserver)new IntersectionObserver(function(a){vis=a[0].isIntersecting}).observe(wrap);
+function loop(n){requestAnimationFrame(loop);if(!vis||document.hidden){last=n;return}
+var dt=Math.min(.05,(n-last)/1000);last=n;
+zn.forEach(function(o){if(o.pump){spawn(o);spawn(o)}});
+D.forEach(function(d){var u=d.userData;if(!u.a)return;u.v.y-=9*dt;d.position.addScaledVector(u.v,dt);if(d.position.y<.35){u.a=false;d.visible=false}});
+var ph=RM?0:n/700;
+RG.forEach(function(r,i){var f=(ph+i*.33)%1,s=1+f*2.2;r.scale.set(s,s,1);r.material.opacity=.5*(1-f)});
+R.render(S,C)}
+rs();cam();requestAnimationFrame(loop);
+window.F3D={update:update};
+var t0=document.getElementById('zt').children[0];if(t0)t0.click();
+})();
+</script>
+</body>
+</html>
